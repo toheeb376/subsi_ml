@@ -1,9 +1,13 @@
 """
-SUBSI ML Intelligence Dashboard v4.0
+SUBSI ML Intelligence Dashboard v4.1
 Official Brand Rewrite — ToheebBI Consulting 2026
 Logo: subsi_logo.png (base64 embedded)
 Colours: Official Subsi purple palette
 Plotly rule: update_layout() = layout only | update_xaxes/yaxes() = axes only
+FIX v4.1: Replaced deprecated titlefont/tickfont inside colorbar with
+          Plotly 5.x-compatible title=dict(...) and tickfont=dict(...) syntax.
+          Affects: Scatter colorbar (Tab 2), Heatmap colorbar (Tab 3),
+                   Scatter3d colorbar (Tab 5).
 """
 
 import streamlit as st
@@ -78,13 +82,11 @@ html, body, [class*="css"] {{
 }}
 .stApp {{ background-color: {C_BG} !important; }}
 
-/* ── Sidebar background and border ── */
+/* ── Sidebar ── */
 section[data-testid="stSidebar"] {{
     background: {C_CARD2} !important;
     border-right: 1px solid {C_BORDER};
 }}
-
-/* ── Sidebar text — scoped to specific elements, NOT wildcard ── */
 section[data-testid="stSidebar"] .stMarkdown,
 section[data-testid="stSidebar"] .stMarkdown p,
 section[data-testid="stSidebar"] label,
@@ -99,8 +101,6 @@ section[data-testid="stSidebar"] .stSlider div[data-testid="stTickBarMin"],
 section[data-testid="stSidebar"] .stSlider div[data-testid="stTickBarMax"] {{
     color: {C_TEXT} !important;
 }}
-
-/* ── Sidebar caption / section labels ── */
 section[data-testid="stSidebar"] .stCaption,
 section[data-testid="stSidebar"] small {{
     color: {C_MUTED} !important;
@@ -108,30 +108,22 @@ section[data-testid="stSidebar"] small {{
     letter-spacing: 1px;
     text-transform: uppercase;
 }}
-
-/* ── Sidebar selectbox / multiselect input box text ── */
 section[data-testid="stSidebar"] div[data-baseweb="select"] span,
 section[data-testid="stSidebar"] div[data-baseweb="select"] div,
 section[data-testid="stSidebar"] div[data-baseweb="input"] input {{
     color: {C_TEXT} !important;
     background-color: {C_CARD} !important;
 }}
-
-/* ── Sidebar multiselect tags ── */
 section[data-testid="stSidebar"] span[data-baseweb="tag"] {{
     background-color: {C7} !important;
     color: {C5} !important;
 }}
-
-/* ── Sidebar date input ── */
 section[data-testid="stSidebar"] input[type="text"],
 section[data-testid="stSidebar"] input {{
     color: {C_TEXT} !important;
     background-color: {C_CARD} !important;
     border-color: {C_BORDER} !important;
 }}
-
-/* ── Sidebar slider track ── */
 section[data-testid="stSidebar"] .stSlider > div > div {{
     background: {C_BORDER} !important;
 }}
@@ -221,14 +213,12 @@ section[data-testid="stSidebar"] .stSlider > div > div > div {{
     color: {C2} !important;
 }}
 
-/* ── Main area slider ── */
+/* ── Sliders ── */
 .stSlider > div > div {{ background: {C_BORDER} !important; }}
 .stSlider > div > div > div {{ background: {C1} !important; }}
 
-/* ── Dataframe ── */
-.stDataFrame {{ border: 1px solid {C_BORDER}; border-radius: 8px; }}
-
 /* ── Misc ── */
+.stDataFrame {{ border: 1px solid {C_BORDER}; border-radius: 8px; }}
 #MainMenu, footer, header {{ visibility: hidden; }}
 .block-container {{ padding: 1.2rem 2rem 2rem; }}
 hr {{ border-color: {C_BORDER}; opacity: 0.4; }}
@@ -240,10 +230,6 @@ hr {{ border-color: {C_BORDER}; opacity: 0.4; }}
 CHART_COLORS = [C1, C3, C7, C8, C4, C9, C5, C10]
 
 def base_layout(fig, title="", height=320, margin_l=12, show_legend=True):
-    """
-    Safe layout — only non-axis keys here.
-    Axis styling always via update_xaxes() / update_yaxes().
-    """
     fig.update_layout(
         title=dict(
             text=title,
@@ -270,7 +256,6 @@ def base_layout(fig, title="", height=320, margin_l=12, show_legend=True):
 def style_axes(fig,
                xprefix="", xtickfmt="", xlabel="",
                yprefix="", ytickfmt="", ylabel=""):
-    """Apply axis styling — never mix these into update_layout."""
     x_opts = dict(
         gridcolor="rgba(255,255,255,0.06)",
         linecolor="rgba(255,255,255,0.08)",
@@ -308,6 +293,24 @@ def kpi_card(col, label, value, delta, kind="info"):
       <div class="kpi-{kind}">{delta}</div>
     </div>
     """, unsafe_allow_html=True)
+
+
+# ─── PLOTLY 5.x SAFE COLORBAR HELPER ─────────────────────────────────────────
+# FIX: Always use title=dict(text=..., font=dict(...)) — NEVER titlefont=dict()
+def make_colorbar(title_text=""):
+    """
+    Returns a Plotly 5.x-compatible colorbar dict.
+    The old `titlefont` key is removed; title is now a nested dict.
+    """
+    return dict(
+        title=dict(
+            text=title_text,
+            font=dict(color=C_MUTED, size=11, family="Inter"),
+        ),
+        tickfont=dict(color=C_MUTED, size=10, family="Inter"),
+        thickness=14,
+        len=0.75,
+    )
 
 
 # ─── DATA & MODELS ────────────────────────────────────────────────────────────
@@ -348,7 +351,6 @@ CHANNELS   = ["Mobile App", "Website", "WhatsApp", "Instagram", "Referral"]
 
 # ─── SIDEBAR ──────────────────────────────────────────────────────────────────
 with st.sidebar:
-    # Logo block
     st.markdown(f"""
     <div style="text-align:center;padding:20px 0 16px">
       {logo_html(height=52)}
@@ -370,8 +372,7 @@ with st.sidebar:
 
     st.caption("CATEGORY")
     cats = st.multiselect(
-        "Category",
-        CATEGORIES,
+        "Category", CATEGORIES,
         default=CATEGORIES[:5],
         label_visibility="collapsed",
     )
@@ -380,8 +381,7 @@ with st.sidebar:
 
     st.caption("STATE")
     states = st.multiselect(
-        "State",
-        STATES,
+        "State", STATES,
         default=STATES[:5],
         label_visibility="collapsed",
     )
@@ -390,8 +390,7 @@ with st.sidebar:
 
     st.caption("CHANNEL")
     channels = st.multiselect(
-        "Channel",
-        CHANNELS,
+        "Channel", CHANNELS,
         default=CHANNELS[:3],
         label_visibility="collapsed",
     )
@@ -752,6 +751,7 @@ with t2:
 
     with cd:
         samp = cust.sample(min(500, len(cust)), random_state=42)
+        # ── FIX: colorbar now uses title=dict() — Plotly 5.x syntax ──────────
         fig_sc = go.Figure(go.Scatter(
             x=samp["days_since_last"].tolist(),
             y=samp["churn_prob"].tolist(),
@@ -759,12 +759,10 @@ with t2:
             marker=dict(
                 color=samp["churn_prob"].tolist(),
                 colorscale=[[0, C_SUCCESS], [0.5, C_WARN], [1, C_DANGER]],
-                size=6, opacity=0.65, showscale=True,
-                colorbar=dict(
-                    title="Risk",
-                    tickfont=dict(color=C_MUTED, size=10, family="Inter"),
-                    titlefont=dict(color=C_MUTED, size=11, family="Inter"),
-                ),
+                size=6,
+                opacity=0.65,
+                showscale=True,
+                colorbar=make_colorbar("Risk"),   # ← FIXED
             ),
             text=samp["customer_id"].tolist(),
             hovertemplate=(
@@ -873,13 +871,14 @@ with t3:
           "Jul","Aug","Sep","Oct","Nov","Dec"]
     pivot = pivot[[c for c in mo if c in pivot.columns]]
 
+    # ── FIX: heatmap colorbar uses make_colorbar() helper ────────────────────
     fig_hm = go.Figure(go.Heatmap(
         z=pivot.values.tolist(),
         x=pivot.columns.tolist(),
         y=pivot.index.tolist(),
         colorscale=[[0, C10], [0.5, C3], [1, C1]],
         showscale=True,
-        colorbar=dict(tickfont=dict(color=C_MUTED, size=10, family="Inter")),
+        colorbar=make_colorbar("Units"),   # ← FIXED
         hovertemplate="<b>%{y}</b><br>%{x}: %{z:,} units<extra></extra>",
     ))
     base_layout(fig_hm, title="Units Sold by Category and Month",
@@ -1018,17 +1017,23 @@ with t4:
 
     st.markdown('<div class="sec-head" style="margin-top:10px">3D Anomaly Space — Revenue × Orders × 7-Day Average</div>',
                 unsafe_allow_html=True)
+
+    # ── 3D scatter: no colorbar here, simple solid colours ───────────────────
     fig_3d = go.Figure()
     fig_3d.add_trace(go.Scatter3d(
-        x=nrm["revenue"].tolist(), y=nrm["orders"].tolist(),
+        x=nrm["revenue"].tolist(),
+        y=nrm["orders"].tolist(),
         z=nrm["rolling_7"].tolist(),
-        mode="markers", name="Normal",
+        mode="markers",
+        name="Normal",
         marker=dict(color=C1, size=3, opacity=0.55),
     ))
     fig_3d.add_trace(go.Scatter3d(
-        x=anm["revenue"].tolist(), y=anm["orders"].tolist(),
+        x=anm["revenue"].tolist(),
+        y=anm["orders"].tolist(),
         z=anm["rolling_7"].tolist(),
-        mode="markers", name="Anomaly",
+        mode="markers",
+        name="Anomaly",
         marker=dict(color=C_DANGER, size=9, opacity=0.9, symbol="x"),
     ))
     fig_3d.update_layout(
@@ -1036,8 +1041,10 @@ with t4:
         height=480,
         margin=dict(l=0, r=0, t=40, b=0),
         font=dict(family="Inter", color=C_TEXT, size=11),
-        legend=dict(bgcolor="rgba(0,0,0,0)",
-                    font=dict(color=C_TEXT, size=11, family="Inter")),
+        legend=dict(
+            bgcolor="rgba(0,0,0,0)",
+            font=dict(color=C_TEXT, size=11, family="Inter"),
+        ),
         scene=dict(
             bgcolor=C_CARD,
             xaxis=dict(
@@ -1150,17 +1157,20 @@ with t5:
 
     st.markdown('<div class="sec-head" style="margin-top:10px">3D Customer Segmentation — RFM Analysis</div>',
                 unsafe_allow_html=True)
+
     rfm = cust.copy()
     rfm["R"] = 1 / (rfm["days_since_last"] + 1) * 100
     samp_rfm = rfm.sample(min(800, len(rfm)), random_state=42)
 
+    # ── FIX: Scatter3d colorbar — titlefont removed, title=dict() used ───────
     fig_rfm = go.Figure(go.Scatter3d(
         x=samp_rfm["R"].tolist(),
         y=samp_rfm["total_orders"].tolist(),
         z=samp_rfm["total_revenue"].tolist(),
         mode="markers",
         marker=dict(
-            size=4, opacity=0.75,
+            size=4,
+            opacity=0.75,
             color=samp_rfm["churn_prob"].tolist(),
             colorscale=[
                 [0.0, C_SUCCESS],
@@ -1168,11 +1178,7 @@ with t5:
                 [1.0, C_DANGER],
             ],
             showscale=True,
-            colorbar=dict(
-                title="Churn Risk",
-                tickfont=dict(color=C_MUTED, size=10, family="Inter"),
-                titlefont=dict(color=C_MUTED, size=11, family="Inter"),
-            ),
+            colorbar=make_colorbar("Churn Risk"),   # ← FIXED
         ),
         text=samp_rfm["customer_id"].tolist(),
         hovertemplate=(
