@@ -1,0 +1,82 @@
+{
+  "total_orders": 8000,
+  "total_revenue": 989732476.05,
+  "total_customers": 5265,
+  "date_range": [
+    "2023-01-01",
+    "2024-12-30"
+  ],
+  "categories": [
+    "Electronics",
+    "Fashion",
+    "Home & Living",
+    "Beauty",
+    "Food & Drinks",
+    "Sports",
+    "Books & Stationery",
+    "Toys & Games",
+    "Health",
+    "Auto"
+  ],
+  "top_products": [
+    "Samsung A54",
+    "Xiaomi Earbuds",
+    "Tecno Spark 20",
+    "JBL Speaker",
+    "Dell Monitor",
+    "iPhone 14",
+    "Anker Charger",
+    "HP Laptop",
+    "Mattress",
+    "Blender"
+  ],
+  "states": [
+    "Lagos",
+    "Abuja",
+    "Kano",
+    "Rivers",
+    "Oyo",
+    "Kaduna",
+    "Enugu",
+    "Delta",
+    "Anambra",
+    "Ogun"
+  ],
+  "churn_rate": 0.81994301994302,
+  "model_metrics": {
+    "revenue_r2": 0.1637,
+    "revenue_mae": 625391.23,
+    "churn_accuracy": 1.0,
+    "demand_r2": -0.1299,
+    "anomalies_detected": 37
+  },
+  "churn_features": [
+    "total_orders",
+    "total_revenue",
+    "avg_order_value",
+    "avg_rating",
+    "unique_categories",
+    "days_since_last",
+    "order_frequency",
+    "tenure_days"
+  ],
+  "demand_features": [
+    "product_enc",
+    "month",
+    "day_of_week",
+    "day_of_year",
+    "lag_7",
+    "rolling_14"
+  ],
+  "revenue_features": [
+    "day_of_week",
+    "month",
+    "day_of_year",
+    "week",
+    "rolling_7",
+    "rolling_30",
+    "lag_1",
+    "lag_7",
+    "orders"
+  ]
+}
